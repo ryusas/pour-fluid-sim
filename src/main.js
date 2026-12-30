@@ -1,29 +1,95 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const NSEC = 20000, MAXSUB = 96, MAXSEG = 600;
+// ---- UI language: Japanese by default, English from the switch; the choice is kept on this machine ----
+// Names of liquids, bottles, glasses and environments live here too, so the data tables hold only physics.
+const STRINGS = {
+  ja: {
+    title: 'Pour — 流体シミュレーター', toggle: '⚙ パラメータ', autoPour: '▶ 自動で注ぐ', overflow: '溢れるまで注ぐ', hold: '長押しで注ぐ',
+    pause: '一時停止', resume: '再開', reset: '最初から (R)', langSwitch: 'English',
+    info1: '<b>ボトルをドラッグ</b>：持って移動（Shiftで前後）', info2: '<b>ボトル上でホイール／右ドラッグ</b>：傾ける',
+    info3: '<b>Space長押し</b>：注ぐ（離すと戻る）　<b>W/S</b> 傾き　<b>A/D</b> 向き', info4: '<b>背景ドラッグ</b>：視点回転　<b>右ドラッグ</b>：平行移動　<b>ホイール</b>：ズーム',
+    stats: '粒子 <span id="count">–</span>・<span id="fps">–</span> fps・実時間比 ×<span id="ratio">–</span>', still: '（静止）',
+    errTitle: '表示できません', errHint: 'Chrome / Edge の最新版（またはWebGPUを有効にしたSafari・Firefox）で開いてください。',
+    errNoGpu: 'このブラウザはWebGPUに対応していません。', errNoAdapter: 'WebGPUアダプタを取得できませんでした（GPUが無効化されている可能性があります）。',
+    errLost: 'GPUデバイスが失われました: ', errLostTail: '（品質を下げて再読み込みしてください）',
+    autoWith: '自動（%）', 'q.lite': '軽量', 'q.low': '標準', 'q.mid': '高精細', 'q.high': '最高精細',
+    'qo.lite': '軽量（内蔵GPU・スマホ向け）', 'qo.low': '標準', 'qo.mid': '高精細（ゲーミングGPU向け）', 'qo.high': '最高精細（高性能GPU向け）',
+    'sec.liquid': '液体', 'sec.vessel': '器（変更すると注ぎ直し）', 'sec.foam': '泡・炭酸', 'sec.look': '見た目',
+    'sec.env': '環境・テーブル・照明', 'sec.scene': 'シーン（変更すると注ぎ直し）', 'sec.time': '時間',
+    liquid: '種類', bottle: 'ボトル', glass: 'グラス', dew: '瓶の結露の量', none: 'なし', nu: '粘度', tension: '表面張力',
+    friction: '壁・机の粘着', stiffness: '非圧縮性', neck: '注ぎの勢い', foam: '泡立ちやすさ', carbon: '炭酸', foamLife: '気泡の寿命',
+    head: '泡の層の量', headLife: '泡の層の持ち', bsize: '気泡の大きさ', albedo: '液の色', turb: 'にごり', ior: '屈折率', metal: '金属光沢',
+    beerLabel: 'ビールのラベル', bottleTint: 'ボトルの色', env: '環境', table: 'テーブル', exposure: '明るさ', lightPower: '直射光の強さ',
+    lightAngle: '光の向き', lightElev: '光の高さ', caustic: '集光模様', dof: '背景ボケ', bloom: '光のにじみ', quality: '解像度',
+    fill: 'ボトルの量', glassR: 'グラスの太さ', glassH: 'グラスの高さ', speed: '再生速度', gravity: '重力',
+    'liquid.water': '水', 'liquid.sake': '日本酒', 'liquid.soap': '石鹸水', 'liquid.beer': 'ビール', 'liquid.cola': 'コーラ',
+    'liquid.wine': '赤ワイン', 'liquid.juice': 'オレンジジュース', 'liquid.milk': '牛乳', 'liquid.oil': 'オリーブオイル',
+    'liquid.honey': 'はちみつ', 'liquid.choco': '溶けたチョコ', 'liquid.mercury': '水銀（金属光沢）',
+    'bottle.plain': 'スタンダード瓶', 'bottle.decanter': 'デキャンタ', 'bottle.beer': 'ビール小瓶', 'bottle.cola': 'コーラ瓶',
+    'bottle.juice': 'ジュース瓶', 'bottle.milk': '牛乳瓶', 'bottle.tokkuri': '冷酒の徳利',
+    'glass.tumbler': 'タンブラー', 'glass.pilsner': 'ビールグラス', 'glass.wine': 'ワイングラス', 'glass.masu': '枡＋冷酒グラス',
+    'env.day': '昼の窓辺', 'env.sunset': '夕暮れ', 'env.bar': '夜のバー', 'env.studio': '白い撮影スタジオ',
+    'table.0': 'オーク', 'table.1': 'ウォールナット', 'table.2': '白い大理石', 'table.3': '黒い御影石', 'table.4': '麻のクロス', 'table.5': 'ステンレス',
+    'tint.clear': '透明', 'tint.green': '緑', 'tint.brown': '茶', 'tint.amber': 'ビール瓶の茶', 'tint.soda': '淡い緑', 'tint.blue': '青',
+  },
+  en: {
+    title: 'Pour — Fluid Simulator', toggle: '⚙ Parameters', autoPour: '▶ Auto pour', overflow: 'Pour until it overflows', hold: 'Hold to pour',
+    pause: 'Pause', resume: 'Resume', reset: 'Restart (R)', langSwitch: '日本語',
+    info1: '<b>Drag the bottle</b>: move it (Shift for depth)', info2: '<b>Wheel or right-drag on the bottle</b>: tilt',
+    info3: '<b>Hold Space</b>: pour (release to return)　<b>W/S</b> tilt　<b>A/D</b> turn', info4: '<b>Drag the background</b>: orbit　<b>Right-drag</b>: pan　<b>Wheel</b>: zoom',
+    stats: 'Particles <span id="count">–</span> · <span id="fps">–</span> fps · real-time ×<span id="ratio">–</span>', still: ' (still)',
+    errTitle: 'Cannot display this page', errHint: 'Please open it in the latest Chrome or Edge (or Safari / Firefox with WebGPU enabled).',
+    errNoGpu: 'This browser does not support WebGPU.', errNoAdapter: 'Could not get a WebGPU adapter (the GPU may be disabled).',
+    errLost: 'The GPU device was lost: ', errLostTail: ' (lower the resolution and reload)',
+    autoWith: 'Auto (%)', 'q.lite': 'Light', 'q.low': 'Standard', 'q.mid': 'High', 'q.high': 'Highest',
+    'qo.lite': 'Light (integrated GPU, phones)', 'qo.low': 'Standard', 'qo.mid': 'High (gaming GPU)', 'qo.high': 'Highest (high-end GPU)',
+    'sec.liquid': 'Liquid', 'sec.vessel': 'Vessels (changing restarts the pour)', 'sec.foam': 'Foam & carbonation', 'sec.look': 'Look',
+    'sec.env': 'Environment, table & light', 'sec.scene': 'Scene (changing restarts the pour)', 'sec.time': 'Time',
+    liquid: 'Type', bottle: 'Bottle', glass: 'Glass', dew: 'Bottle condensation', none: 'None', nu: 'Viscosity', tension: 'Surface tension',
+    friction: 'Stickiness to walls', stiffness: 'Incompressibility', neck: 'Pour speed', foam: 'Foaminess', carbon: 'Carbonation', foamLife: 'Bubble lifetime',
+    head: 'Foam head amount', headLife: 'Foam head lifetime', bsize: 'Bubble size', albedo: 'Liquid color', turb: 'Cloudiness', ior: 'Refractive index', metal: 'Metallic sheen',
+    beerLabel: 'Beer label', bottleTint: 'Bottle color', env: 'Environment', table: 'Table', exposure: 'Exposure', lightPower: 'Direct light',
+    lightAngle: 'Light direction', lightElev: 'Light height', caustic: 'Caustics', dof: 'Background blur', bloom: 'Glow', quality: 'Resolution',
+    fill: 'Bottle fill', glassR: 'Glass width', glassH: 'Glass height', speed: 'Playback speed', gravity: 'Gravity',
+    'liquid.water': 'Water', 'liquid.sake': 'Sake', 'liquid.soap': 'Soapy water', 'liquid.beer': 'Beer', 'liquid.cola': 'Cola',
+    'liquid.wine': 'Red wine', 'liquid.juice': 'Orange juice', 'liquid.milk': 'Milk', 'liquid.oil': 'Olive oil',
+    'liquid.honey': 'Honey', 'liquid.choco': 'Melted chocolate', 'liquid.mercury': 'Mercury (metallic)',
+    'bottle.plain': 'Standard bottle', 'bottle.decanter': 'Decanter', 'bottle.beer': 'Beer bottle', 'bottle.cola': 'Cola bottle',
+    'bottle.juice': 'Juice bottle', 'bottle.milk': 'Milk bottle', 'bottle.tokkuri': 'Sake flask (tokkuri)',
+    'glass.tumbler': 'Tumbler', 'glass.pilsner': 'Pilsner glass', 'glass.wine': 'Wine glass', 'glass.masu': 'Masu box & sake glass',
+    'env.day': 'Daylight window', 'env.sunset': 'Sunset', 'env.bar': 'Night bar', 'env.studio': 'White studio',
+    'table.0': 'Oak', 'table.1': 'Walnut', 'table.2': 'White marble', 'table.3': 'Black granite', 'table.4': 'Linen cloth', 'table.5': 'Stainless steel',
+    'tint.clear': 'Clear', 'tint.green': 'Green', 'tint.brown': 'Brown', 'tint.amber': 'Beer brown', 'tint.soda': 'Pale green', 'tint.blue': 'Blue',
+    'z.rat': 'Rat', 'z.ox': 'Ox', 'z.tiger': 'Tiger', 'z.hare': 'Rabbit', 'z.dragon': 'Dragon', 'z.snake': 'Snake', 'z.horse': 'Horse',
+    'z.sheep': 'Sheep', 'z.monkey': 'Monkey', 'z.rooster': 'Rooster', 'z.dog': 'Dog', 'z.boar': 'Boar',
+  },
+};
+let LANG = (() => { try { return localStorage.getItem('pour-lang') === 'en' ? 'en' : 'ja'; } catch (e) { return 'ja'; } })();
+const tr = key => STRINGS[LANG][key] ?? STRINGS.ja[key] ?? key;
 
 // ---- liquids ----  nu: kinematic viscosity (m^2/s)
 const LIQUIDS = {
-  water:  {name:'水',        nu:1e-6,  tension:0.6, friction:0.01, foam:0.1, carbon:0,  foamLife:0.1, bubbleLife:0.3, head:0, headLife:5, absorb:[9,3.5,2.2],    turb:0,   albedo:'#bcd8e0', bmax:0.005, metal:0, foamColor:'#f4f8fa', ior:1.333},
-  sake:   {name:'日本酒', bottle:'tokkuri', vessel:'masu', fill:0.98, nu:1e-6, tension:0.6, friction:0.01, foam:0.07, carbon:0.06, foamLife:0.1, bubbleLife:0.3, head:0, headLife:5, absorb:[1.3,1.7,4.5], turb:0, albedo:'#ece6c8', bmax:0.0014, metal:0, foamColor:'#fbfaf2', ior:1.34},
-  soap:   {name:'石鹸水',    nu:1.5e-6,tension:0.45, friction:0.02, foam:2.0, carbon:0,   foamLife:9,   bubbleLife:4,   head:0, headLife:5, absorb:[7,3.5,2.5],    turb:25,  albedo:'#cfe0e6', bmax:0.0095, metal:0, foamColor:'#f7fafc', ior:1.335},
-  beer:   {name:'ビール',    bottle:'beer', vessel:'pilsner', dew:1, nu:2e-6,  tension:0.6, friction:0.02, foam:5.0, carbon:3.0, foamLife:14,  bubbleLife:1.5, head:1.0, headLife:240, absorb:[3,13,95],      turb:2,   albedo:'#e8b425', bmax:0.0095, metal:0, foamColor:'#fff3d6', ior:1.345},
-  cola:   {name:'コーラ',    bottle:'cola', dew:1, nu:1e-6, tension:0.6, friction:0.01, foam:0.45, carbon:1.4, foamLife:0.45, bubbleLife:1.2, head:0, headLife:5, absorb:[70,190,330],   turb:3,   albedo:'#3a1206', bmax:0.0028, metal:0, foamColor:'#d9b48c', ior:1.34},
-  wine:   {name:'赤ワイン',  bottle:'decanter', vessel:'wine', nu:1e-6, tension:0.6, friction:0.01, foam:0.08, carbon:0,   foamLife:0.3, bubbleLife:1.0, head:0, headLife:5, absorb:[25,230,180],   turb:2,   albedo:'#4a0412', bmax:0.002, metal:0, foamColor:'#d98a9a', ior:1.345},
-  juice:  {name:'オレンジジュース', bottle:'juice', dew:1, nu:1e-6, tension:0.6, friction:0.01, foam:0.08, carbon:0, foamLife:0.4, bubbleLife:1.2, head:0, headLife:5, absorb:[2,25,140], turb:380, albedo:'#f28f06', bmax:0.002, metal:0, foamColor:'#ffd58a', ior:1.35},
-  milk:   {name:'牛乳',      bottle:'milk', nu:3e-6,  tension:0.8, friction:0.03, foam:0.25, carbon:0,  foamLife:1.5, bubbleLife:1.2, head:0.15, headLife:45, absorb:[0.5,1,3],     turb:900, albedo:'#e9e5da', bmax:0.002, metal:0, foamColor:'#fffdf6', ior:1.35},
-  oil:    {name:'オリーブオイル', nu:2e-4, tension:0.8, friction:0.08, foam:0, carbon:0, foamLife:0.8, bubbleLife:1.0, head:0, headLife:5, absorb:[5,9,110],    turb:4,   albedo:'#a7a31a', bmax:0.0007, metal:0, foamColor:'#e6e08a', ior:1.47},
-  honey:  {name:'はちみつ',  nu:4e-3,  tension:1.2, friction:0.45, foam:0,   carbon:0,   foamLife:4,   bubbleLife:4,   head:0, headLife:5, absorb:[6,40,240],     turb:14,  albedo:'#c97d04', bmax:0.002, metal:0, foamColor:'#ffd27a', ior:1.49},
-  choco:  {name:'溶けたチョコ', nu:1.5e-3, tension:1.0, friction:0.4, foam:0, carbon:0,  foamLife:2,   bubbleLife:2,   head:0, headLife:5, absorb:[60,120,200],   turb:2000,albedo:'#43200d', bmax:0.002, metal:0, foamColor:'#8a5a3a', ior:1.47},
-  mercury:{name:'水銀（金属光沢）', nu:3e-5, tension:1.0, friction:0.0, foam:0, carbon:0, foamLife:0.3, bubbleLife:0.3, head:0, headLife:5, absorb:[900,900,900],  turb:3000,albedo:'#d8dade', bmax:0.001, metal:1, foamColor:'#cccccc', ior:1.6},
+  water:  {nu:1e-6,  tension:0.6, friction:0.01, foam:0.1, carbon:0,  foamLife:0.1, bubbleLife:0.3, head:0, headLife:5, absorb:[9,3.5,2.2],    turb:0,   albedo:'#bcd8e0', bmax:0.005, metal:0, foamColor:'#f4f8fa', ior:1.333},
+  sake:   {bottle:'tokkuri', vessel:'masu', fill:0.98, nu:1e-6, tension:0.6, friction:0.01, foam:0.07, carbon:0.06, foamLife:0.1, bubbleLife:0.3, head:0, headLife:5, absorb:[1.3,1.7,4.5], turb:0, albedo:'#ece6c8', bmax:0.0014, metal:0, foamColor:'#fbfaf2', ior:1.34},
+  soap:   {nu:1.5e-6,tension:0.45, friction:0.02, foam:2.0, carbon:0,   foamLife:9,   bubbleLife:4,   head:0, headLife:5, absorb:[7,3.5,2.5],    turb:25,  albedo:'#cfe0e6', bmax:0.0095, metal:0, foamColor:'#f7fafc', ior:1.335},
+  beer:   {bottle:'beer', vessel:'pilsner', dew:1, nu:2e-6,  tension:0.6, friction:0.02, foam:5.0, carbon:3.0, foamLife:14,  bubbleLife:1.5, head:1.0, headLife:240, absorb:[3,13,95],      turb:2,   albedo:'#e8b425', bmax:0.0095, metal:0, foamColor:'#fff3d6', ior:1.345},
+  cola:   {bottle:'cola', dew:1, nu:1e-6, tension:0.6, friction:0.01, foam:0.45, carbon:1.4, foamLife:0.45, bubbleLife:1.2, head:0, headLife:5, absorb:[70,190,330],   turb:3,   albedo:'#3a1206', bmax:0.0028, metal:0, foamColor:'#d9b48c', ior:1.34},
+  wine:   {bottle:'decanter', vessel:'wine', nu:1e-6, tension:0.6, friction:0.01, foam:0.08, carbon:0,   foamLife:0.3, bubbleLife:1.0, head:0, headLife:5, absorb:[25,230,180],   turb:2,   albedo:'#4a0412', bmax:0.002, metal:0, foamColor:'#d98a9a', ior:1.345},
+  juice:  {bottle:'juice', dew:1, nu:1e-6, tension:0.6, friction:0.01, foam:0.08, carbon:0, foamLife:0.4, bubbleLife:1.2, head:0, headLife:5, absorb:[2,25,140], turb:380, albedo:'#f28f06', bmax:0.002, metal:0, foamColor:'#ffd58a', ior:1.35},
+  milk:   {bottle:'milk', nu:3e-6,  tension:0.8, friction:0.03, foam:0.25, carbon:0,  foamLife:1.5, bubbleLife:1.2, head:0.15, headLife:45, absorb:[0.5,1,3],     turb:900, albedo:'#e9e5da', bmax:0.002, metal:0, foamColor:'#fffdf6', ior:1.35},
+  oil:    {nu:2e-4, tension:0.8, friction:0.08, foam:0, carbon:0, foamLife:0.8, bubbleLife:1.0, head:0, headLife:5, absorb:[5,9,110],    turb:4,   albedo:'#a7a31a', bmax:0.0007, metal:0, foamColor:'#e6e08a', ior:1.47},
+  honey:  {nu:4e-3,  tension:1.2, friction:0.45, foam:0,   carbon:0,   foamLife:4,   bubbleLife:4,   head:0, headLife:5, absorb:[6,40,240],     turb:14,  albedo:'#c97d04', bmax:0.002, metal:0, foamColor:'#ffd27a', ior:1.49},
+  choco:  {nu:1.5e-3, tension:1.0, friction:0.4, foam:0, carbon:0,  foamLife:2,   bubbleLife:2,   head:0, headLife:5, absorb:[60,120,200],   turb:2000,albedo:'#43200d', bmax:0.002, metal:0, foamColor:'#8a5a3a', ior:1.47},
+  mercury:{nu:3e-5, tension:1.0, friction:0.0, foam:0, carbon:0, foamLife:0.3, bubbleLife:0.3, head:0, headLife:5, absorb:[900,900,900],  turb:3000,albedo:'#d8dade', bmax:0.001, metal:1, foamColor:'#cccccc', ior:1.6},
 };
 const ENVS = {
-  day:    {name:'昼の窓辺', sky0:[0.11,0.095,0.085,0], sky1:[0.36,0.37,0.39], win:[2.6,2.75,3.0], box:[1.9,1.75,1.55], ceil:[1.4,1.4,1.4], sun:[1.0,0.93,0.83], power:1.4, el:0.82},
-  sunset: {name:'夕暮れ',   sky0:[0.08,0.045,0.035,0], sky1:[0.25,0.17,0.20], win:[3.6,1.5,0.55], box:[0.9,0.55,0.7], ceil:[0.45,0.3,0.25], sun:[1.0,0.52,0.20], power:1.7, el:0.52},
-  bar:    {name:'夜のバー', sky0:[0.014,0.010,0.009,1.6], sky1:[0.035,0.028,0.030], win:[0.22,0.32,0.55], box:[1.6,0.8,0.3], ceil:[2.2,1.5,0.8], sun:[1.0,0.72,0.42], power:2.2, el:0.95},
-  studio: {name:'白い撮影スタジオ', sky0:[0.55,0.55,0.55,0], sky1:[0.8,0.81,0.83], win:[1.9,1.9,1.9], box:[2.2,2.2,2.2], ceil:[1.6,1.6,1.6], sun:[1.0,0.98,0.95], power:0.85, el:0.95},
+  day:    {sky0:[0.11,0.095,0.085,0], sky1:[0.36,0.37,0.39], win:[2.6,2.75,3.0], box:[1.9,1.75,1.55], ceil:[1.4,1.4,1.4], sun:[1.0,0.93,0.83], power:1.4, el:0.82},
+  sunset: {sky0:[0.08,0.045,0.035,0], sky1:[0.25,0.17,0.20], win:[3.6,1.5,0.55], box:[0.9,0.55,0.7], ceil:[0.45,0.3,0.25], sun:[1.0,0.52,0.20], power:1.7, el:0.52},
+  bar:    {sky0:[0.014,0.010,0.009,1.6], sky1:[0.035,0.028,0.030], win:[0.22,0.32,0.55], box:[1.6,0.8,0.3], ceil:[2.2,1.5,0.8], sun:[1.0,0.72,0.42], power:2.2, el:0.95},
+  studio: {sky0:[0.55,0.55,0.55,0], sky1:[0.8,0.81,0.83], win:[1.9,1.9,1.9], box:[2.2,2.2,2.2], ceil:[1.6,1.6,1.6], sun:[1.0,0.98,0.95], power:0.85, el:0.95},
 };
-const TABLES = [['0','オーク'],['1','ウォールナット'],['2','白い大理石'],['3','黒い御影石'],['4','麻のクロス'],['5','ステンレス']];
+const TABLES = ['0','1','2','3','4','5'];
 const BOTTLE_TINTS = {clear:[0.012,0.006,0.008], green:[0.45,0.06,0.32], brown:[0.12,0.42,0.95], blue:[0.6,0.22,0.05], crystal:[0.004,0.0025,0.0025], milkglass:[0.018,0.008,0.012], reishu:[0.07,0.014,0.01], amber:[1.15,2.1,3.4], soda:[0.11,0.025,0.075]};
 // lite is for integrated GPUs: a coarser grid, longer sub-steps, fewer pixels and no costly optics
 const QUALITY = {lite:{dx:0.0065, c:2.4, cfl:0.32}, low:{dx:0.0045, c:2.6}, mid:{dx:0.0036, c:2.6}, high:{dx:0.0029, c:2.6, cfl:0.26}};
@@ -45,7 +111,6 @@ const flowParams = () => { const s = thickness01(); return {dragB:10 + 100*Math.
 const thick = () => thickness01() > 0.45;   // only such a liquid draws out into a thread
 const HEAD_UNIT = 1.2, LITE_HEAD = 0.95;   // foam generated per 1.0 on the head slider
 const lite = () => P.quality === 'lite';
-const QUALITY_NAMES = {lite:'軽量', low:'標準', mid:'高精細', high:'最高精細'};
 let qualityChoice = 'auto', autoQuality = 'low';
 const headOn = () => P.head >= 0.5 && P.vessel !== 'masu';   // only a drink with a real head grows the foam fluid
 // radius of the glass wall at height y (the profile widens upwards from point 2 on)
@@ -415,17 +480,17 @@ function autoSelect(adapter) {
   const q = pickQuality({vendor:i.vendor, architecture:i.architecture, description:i.description, renderer:glRenderer(),
     fallback:!!(adapter.isFallbackAdapter || i.isFallbackAdapter), ua:navigator.userAgent, uaMobile:!!navigator.userAgentData?.mobile, touch:navigator.maxTouchPoints});
   autoQuality = q;
-  const o = document.querySelector('option[value="auto"]'); if (o) o.textContent = `自動（${QUALITY_NAMES[q]}）`;
+  const o = document.querySelector('option[value="auto"]'); if (o) o.textContent = autoLabel();
   if (qualityChoice === 'auto' && !window.__TEST) P.quality = q;
 }
 
 async function init() {
-  if (!navigator.gpu) throw new Error('このブラウザはWebGPUに対応していません。');
+  if (!navigator.gpu) throw new Error(tr('errNoGpu'));
   const adapter = await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
-  if (!adapter) throw new Error('WebGPUアダプタを取得できませんでした（GPUが無効化されている可能性があります）。');
+  if (!adapter) throw new Error(tr('errNoAdapter'));
   autoSelect(adapter);
   device = await adapter.requestDevice();
-  device.lost.then(i => fail('GPUデバイスが失われました: '+i.message+'（品質を下げて再読み込みしてください）'));
+  device.lost.then(i => fail(tr('errLost')+i.message+tr('errLostTail')));
   device.addEventListener('uncapturederror', e => { console.error(e.error.message); window.__err = e.error.message; });
   ctx = $('#c').getContext('webgpu');
   format = navigator.gpu.getPreferredCanvasFormat();
@@ -989,7 +1054,7 @@ function frame(now) {
   if (inflight > 1) return;
   const real = Math.min((now - (last||now-16))/1000, 0.1); last = now;
   if (needsReset) reset();
-  if (nothingChanges()) { simTime += real; idle += real; if (headOn()) stepFoam(real); $('#fps').textContent = '–'; $('#ratio').textContent = '–（静止）'; return; }
+  if (nothingChanges()) { simTime += real; idle += real; if (headOn()) stepFoam(real); $('#fps').textContent = '–'; $('#ratio').textContent = '–' + tr('still'); return; }
   resize();
   const enc = device.createCommandEncoder();
   const frameDt = Math.min(real, 1/30)*P.speed;
@@ -1008,7 +1073,7 @@ function frame(now) {
     else if (fpsAvg > 45) substepBudget = Math.min(MAXSUB, substepBudget+4);
   }
   if (real > 0 && !paused) simRatio += (adv/real - simRatio)*0.05;
-  if (frameNo % 15 === 0) { $('#fps').textContent = fpsAvg.toFixed(0); $('#ratio').textContent = frozen ? '–（静止）' : simRatio.toFixed(2); }
+  if (frameNo % 15 === 0) { $('#fps').textContent = fpsAvg.toFixed(0); $('#ratio').textContent = frozen ? '–' + tr('still') : simRatio.toFixed(2); }
 }
 
 // ---- input ----
@@ -1086,13 +1151,13 @@ function setupInput() {
   $('#auto').onclick = () => startPour(masuMode() ? {brim:true} : {});
   $('#overflow').onclick = () => { P.fill = Math.max(P.fill, P.bottle === 'decanter' ? 0.62 : 0.95); startPour({over:true}); };
   $('#reset').onclick = () => needsReset = true;
-  $('#pause').onclick = () => { paused = !paused; $('#pause').textContent = paused ? '再開' : '一時停止'; };
+  $('#pause').onclick = () => { paused = !paused; syncPause(); };
   $('#toggle').onclick = () => $('#panel').classList.toggle('closed');
 }
 
 // ---- UI ----
 function applyPreset(k) {
-  const {name, ...rest} = structuredClone(LIQUIDS[k]); const was = P.vessel, wasB = P.bottle;
+  const rest = structuredClone(LIQUIDS[k]); const was = P.vessel, wasB = P.bottle;
   Object.assign(P, {liquid:k, vessel:'tumbler', bottle:'plain', dew:0}, rest);
   P.bottleTint = rest.bottleTint ?? bottleDef().tint; P.fill = rest.fill ?? bottleDef().fill;
   if (P.vessel !== was || P.bottle !== wasB) { setView(); needsReset = true; }
@@ -1104,13 +1169,34 @@ function setView() {
 }
 function buildUI() {
   for (const ev of ['input','change']) $('#panel').addEventListener(ev, () => { idle = 0; lightKey = ''; });
+  $('#lang').onclick = () => {
+    LANG = LANG === 'en' ? 'ja' : 'en';
+    try { localStorage.setItem('pour-lang', LANG); } catch (e) {}
+    applyLang();
+  };
+  applyLang();
+}
+// everything shown in the page follows LANG; the parameter panel is rebuilt because its labels are made here
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title');
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = tr(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = tr(el.dataset.i18nHtml);
+  $('#lang').textContent = tr('langSwitch');
+  syncPause();
+  buildPanel();
+}
+const autoLabel = () => tr('autoWith').replace('%', tr('q.' + autoQuality));
+function syncPause() { $('#pause').textContent = tr(paused ? 'resume' : 'pause'); }
+function buildPanel() {
   const root = $('#params'), ctl = {};
-  const sec = t => { const h = document.createElement('h2'); h.textContent = t; root.append(h); };
+  root.replaceChildren();
+  const sec = key => { const h = document.createElement('h2'); h.textContent = tr(key); root.append(h); };
   const row = (label, el, out) => { const l = document.createElement('label'); const s = document.createElement('span'); s.textContent = label; l.append(s, el); if (out) l.append(out); root.append(l); };
   const select = (key, label, opts, onch) => {
     const el = document.createElement('select');
     for (const [v,t] of opts) el.add(new Option(t,v));
-    el.value = P[key]; el.onchange = () => { P[key] = el.value; onch && onch(el.value); }; ctl[key] = {set:()=>el.value=P[key]}; row(label, el);
+    el.value = P[key]; el.onchange = () => { P[key] = el.value; onch && onch(el.value); }; ctl[key] = {set:()=>el.value=P[key]}; row(tr(label), el);
   };
   const range = (key, label, min, max, step, {log=false, fmt=v=>v.toFixed(2), onch}={}) => {
     const el = document.createElement('input'), out = document.createElement('output'); el.type = 'range';
@@ -1118,68 +1204,69 @@ function buildUI() {
     const set = () => { el.value = log?Math.log10(P[key]):P[key]; out.textContent = fmt(P[key]); };
     el.oninput = () => { P[key] = log?10**el.value:+el.value; out.textContent = fmt(P[key]); };
     el.onchange = () => onch && onch();
-    set(); ctl[key] = {set}; row(label, el, out);
+    set(); ctl[key] = {set}; row(tr(label), el, out);
   };
-  const color = (key, label) => { const el = document.createElement('input'); el.type = 'color'; el.value = P[key]; el.oninput = () => P[key] = el.value; ctl[key] = {set:()=>el.value=P[key]}; row(label, el); };
+  const color = (key, label) => { const el = document.createElement('input'); el.type = 'color'; el.value = P[key]; el.oninput = () => P[key] = el.value; ctl[key] = {set:()=>el.value=P[key]}; row(tr(label), el); };
   const refresh = () => Object.values(ctl).forEach(c=>c.set());
+  const names = (table, prefix) => Object.keys(table).map(k => [k, tr(prefix + k)]);
 
-  sec('液体');
+  sec('sec.liquid');
   // choosing a drink sets the whole table for it; bottle and glass can then be swapped freely
-  select('liquid', '種類', Object.entries(LIQUIDS).map(([k,v])=>[k,v.name]), k => { applyPreset(k); refresh(); });
-  sec('器（変更すると注ぎ直し）');
-  select('bottle', 'ボトル', Object.entries(BOTTLE_DEFS).map(([k,v])=>[k,v.name]), k => {
+  select('liquid', 'liquid', names(LIQUIDS, 'liquid.'), k => { applyPreset(k); refresh(); });
+  sec('sec.vessel');
+  select('bottle', 'bottle', names(BOTTLE_DEFS, 'bottle.'), k => {
     P.bottleTint = BOTTLE_DEFS[k].tint; P.fill = BOTTLE_DEFS[k].fill; needsReset = true; refresh(); });
-  select('vessel', 'グラス', Object.entries(GLASS_DEFS).map(([k,v])=>[k,v.name]), () => { setView(); needsReset = true; });
-  range('dew', '瓶の結露の量', 0, 2, 0.05, {fmt:v=>v > 0 ? Math.round(v*100)+' %' : 'なし'});
-  range('nu', '粘度', 1e-7, 6e-3, 0, {log:true, fmt:v=>(v*1e6 < 10 ? (v*1e6).toFixed(1) : (v*1e6).toFixed(0))+' cSt'});
-  range('tension', '表面張力', 0, 3, 0.05);
-  range('friction', '壁・机の粘着', 0, 0.8, 0.01);
-  range('stiffness', '非圧縮性', 0.5, 3, 0.1);
-  range('neck', '注ぎの勢い', 0.2, 1.5, 0.05, {fmt:v=>v.toFixed(2)+' m/s'});
-  sec('泡・炭酸');
-  range('foam', '泡立ちやすさ', 0, 6, 0.1);
-  range('carbon', '炭酸', 0, 6, 0.1);
-  range('foamLife', '気泡の寿命', 0.05, 30, 0.1, {fmt:v=>v.toFixed(v<1?2:1)+' s'});
-  range('head', '泡の層の量', 0, 2, 0.05);
-  range('headLife', '泡の層の持ち', 2, 600, 1, {fmt:v=>v.toFixed(0)+' s'});
-  range('bsize', '気泡の大きさ', 0.4, 2.5, 0.05);
-  sec('見た目');
-  color('albedo', '液の色');
-  range('turb', 'にごり', 0, 2000, 5, {fmt:v=>v.toFixed(0)});
-  range('ior', '屈折率', 1.0, 1.8, 0.005, {fmt:v=>v.toFixed(3)});
-  range('metal', '金属光沢', 0, 1, 1, {fmt:v=>v?'ON':'OFF'});
-  select('label', 'ビールのラベル', BEERS.map(([k, sign, animal, name]) => [k, `${sign}（${animal}）・${name}`]));
-  select('bottleTint', 'ボトルの色', [['clear','透明'],['green','緑'],['brown','茶'],['amber','ビール瓶の茶'],['soda','淡い緑'],['blue','青']]);
-  sec('環境・テーブル・照明');
-  select('env', '環境', Object.entries(ENVS).map(([k,v])=>[k,v.name]), k => { P.lightElev = ENVS[k].el; refresh(); });
-  select('table', 'テーブル', TABLES);
-  range('exposure', '明るさ', 0.4, 2, 0.05);
-  range('lightPower', '直射光の強さ', 0, 2.5, 0.05);
-  range('lightAngle', '光の向き', -3.1, 3.1, 0.05);
-  range('lightElev', '光の高さ', 0.3, 1.45, 0.01);
-  range('caustic', '集光模様', 0, 2.5, 0.05);
-  range('dof', '背景ボケ', 0, 1.5, 0.05);
-  range('bloom', '光のにじみ', 0, 2, 0.05);
-  sec('シーン（変更すると注ぎ直し）');
+  select('vessel', 'glass', names(GLASS_DEFS, 'glass.'), () => { setView(); needsReset = true; });
+  range('dew', 'dew', 0, 2, 0.05, {fmt:v=>v > 0 ? Math.round(v*100)+' %' : tr('none')});
+  range('nu', 'nu', 1e-7, 6e-3, 0, {log:true, fmt:v=>(v*1e6 < 10 ? (v*1e6).toFixed(1) : (v*1e6).toFixed(0))+' cSt'});
+  range('tension', 'tension', 0, 3, 0.05);
+  range('friction', 'friction', 0, 0.8, 0.01);
+  range('stiffness', 'stiffness', 0.5, 3, 0.1);
+  range('neck', 'neck', 0.2, 1.5, 0.05, {fmt:v=>v.toFixed(2)+' m/s'});
+  sec('sec.foam');
+  range('foam', 'foam', 0, 6, 0.1);
+  range('carbon', 'carbon', 0, 6, 0.1);
+  range('foamLife', 'foamLife', 0.05, 30, 0.1, {fmt:v=>v.toFixed(v<1?2:1)+' s'});
+  range('head', 'head', 0, 2, 0.05);
+  range('headLife', 'headLife', 2, 600, 1, {fmt:v=>v.toFixed(0)+' s'});
+  range('bsize', 'bsize', 0.4, 2.5, 0.05);
+  sec('sec.look');
+  color('albedo', 'albedo');
+  range('turb', 'turb', 0, 2000, 5, {fmt:v=>v.toFixed(0)});
+  range('ior', 'ior', 1.0, 1.8, 0.005, {fmt:v=>v.toFixed(3)});
+  range('metal', 'metal', 0, 1, 1, {fmt:v=>v?'ON':'OFF'});
+  select('label', 'beerLabel', BEERS.map(([k, sign, animal, name]) => [k, LANG === 'en' ? `${tr('z.' + k)} · ${name}` : `${sign}（${animal}）・${name}`]));
+  select('bottleTint', 'bottleTint', ['clear','green','brown','amber','soda','blue'].map(k => [k, tr('tint.' + k)]));
+  sec('sec.env');
+  select('env', 'env', names(ENVS, 'env.'), k => { P.lightElev = ENVS[k].el; refresh(); });
+  select('table', 'table', TABLES.map(k => [k, tr('table.' + k)]));
+  range('exposure', 'exposure', 0.4, 2, 0.05);
+  range('lightPower', 'lightPower', 0, 2.5, 0.05);
+  range('lightAngle', 'lightAngle', -3.1, 3.1, 0.05);
+  range('lightElev', 'lightElev', 0.3, 1.45, 0.01);
+  range('caustic', 'caustic', 0, 2.5, 0.05);
+  range('dof', 'dof', 0, 1.5, 0.05);
+  range('bloom', 'bloom', 0, 2, 0.05);
+  sec('sec.scene');
   const re = () => needsReset = true;
   // 'auto' picks by the machine; a choice made here is remembered on this machine
   try { const v = localStorage.getItem('pour-quality'); if (QUALITY[v]) { qualityChoice = v; P.quality = v; } } catch (e) {}
   const qs = document.createElement('select');
-  qs.add(new Option('自動', 'auto'));
-  for (const [v,t] of [['lite','軽量（内蔵GPU・スマホ向け）'],['low','標準'],['mid','高精細（ゲーミングGPU向け）'],['high','最高精細（高性能GPU向け）']]) qs.add(new Option(t,v));
+  qs.add(new Option(autoLabel(), 'auto'));
+  for (const v of ['lite','low','mid','high']) qs.add(new Option(tr('qo.' + v), v));
   qs.value = qualityChoice; ctl.quality = {set:()=>qs.value = qualityChoice};
   qs.onchange = () => {
     qualityChoice = qs.value;
     try { localStorage.setItem('pour-quality', qualityChoice); } catch (e) {}
     P.quality = qualityChoice === 'auto' ? autoQuality : qualityChoice; re();
   };
-  row('解像度', qs);
-  range('fill', 'ボトルの量', 0.2, 1, 0.01, {fmt:v=>(v*100).toFixed(0)+'%', onch:re});
-  range('glassR', 'グラスの太さ', 0.7, 1.25, 0.01, {onch:re});
-  range('glassH', 'グラスの高さ', 0.5, 1.3, 0.01, {onch:re});
-  sec('時間');
-  range('speed', '再生速度', 0.05, 1.5, 0.05, {fmt:v=>'×'+v.toFixed(2)});
-  range('gravity', '重力', 1, 20, 0.1, {fmt:v=>v.toFixed(1)});
+  row(tr('quality'), qs);
+  range('fill', 'fill', 0.2, 1, 0.01, {fmt:v=>(v*100).toFixed(0)+'%', onch:re});
+  range('glassR', 'glassR', 0.7, 1.25, 0.01, {onch:re});
+  range('glassH', 'glassH', 0.5, 1.3, 0.01, {onch:re});
+  sec('sec.time');
+  range('speed', 'speed', 0.05, 1.5, 0.05, {fmt:v=>'×'+v.toFixed(2)});
+  range('gravity', 'gravity', 1, 20, 0.1, {fmt:v=>v.toFixed(1)});
 }
 
 function fail(msg) { const e = $('#error'); e.hidden = false; e.querySelector('p').textContent = msg; }

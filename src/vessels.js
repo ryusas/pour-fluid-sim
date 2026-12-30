@@ -5,40 +5,40 @@
 const MAXPROF = 192;
 const BOTTLE_DEFS = {
   // tin/tout: wall inside and outside the mid-surface, base: underside, floor: inner floor, ring: thickening of the lip
-  plain:   {name:'スタンダード瓶', tint:'clear', fill:0.85, tin:0.0019, tout:0.0013, floor:0.0064, ring:0.0009, deep:[0.029,0.125],
+  plain:   {tint:'clear', fill:0.85, tin:0.0019, tout:0.0013, floor:0.0064, ring:0.0009, deep:[0.029,0.125],
             mid:[[0,0.004],[0.029,0.004],[0.033,0.011],[0.033,0.130],[0.0265,0.150],[0.0140,0.167],[0.0140,0.205]]},
-  decanter:{name:'デキャンタ', tint:'crystal', fill:0.56, tin:0.0017, tout:0.0012, floor:0.0064, ring:0.0009, deep:[0.030,0.048],
+  decanter:{tint:'crystal', fill:0.56, tin:0.0017, tout:0.0012, floor:0.0064, ring:0.0009, deep:[0.030,0.048],
             mid:[[0,0.004],[0.031,0.004],[0.0445,0.017],[0.0470,0.036],[0.0385,0.064],[0.0195,0.096],[0.0118,0.128],[0.0122,0.178],[0.0200,0.208]]},
   // beer bottle: the small-bottle shape with a fuller body and the same mouth
-  beer:    {name:'ビール小瓶', tint:'amber', fill:0.85, tin:0.0019, tout:0.0017, floor:0.0066, ring:0.0012, deep:[0.028,0.128],
+  beer:    {tint:'amber', fill:0.85, tin:0.0019, tout:0.0017, floor:0.0066, ring:0.0012, deep:[0.028,0.128],
             mid:[[0,0.004],[0.029,0.004],[0.0325,0.011],[0.0325,0.132],[0.029,0.150],[0.0185,0.170],[0.013,0.189],[0.0122,0.218],[0.0130,0.226]]},
   // retro soda bottle for cola (our own shape): straight body, long sloping shoulder, slim neck
-  cola:    {name:'コーラ瓶', tint:'soda', fill:0.85, tin:0.0020, tout:0.0019, floor:0.0068, ring:0.0013, deep:[0.028,0.100],
+  cola:    {tint:'soda', fill:0.85, tin:0.0020, tout:0.0019, floor:0.0068, ring:0.0013, deep:[0.028,0.100],
             mid:[[0,0.004],[0.029,0.004],[0.0325,0.012],[0.0325,0.105],[0.030,0.128],[0.022,0.158],[0.0145,0.188],[0.0122,0.220],[0.0132,0.232]]},
   // old-fashioned juice bottle: short and plump with a ribbed shoulder
-  juice:   {name:'ジュース瓶', tint:'clear', fill:0.85, tin:0.0020, tout:0.0019, floor:0.0068, ring:0.0012, deep:[0.030,0.100],
+  juice:   {tint:'clear', fill:0.85, tin:0.0020, tout:0.0019, floor:0.0068, ring:0.0012, deep:[0.030,0.100],
             mid:[[0,0.004],[0.030,0.004],[0.0355,0.013],[0.0355,0.105],[0.033,0.125],[0.025,0.145],[0.0145,0.163],[0.0132,0.190],[0.0142,0.200]]},
   // the traditional milk bottle: heavy glass, round shoulder, wide mouth with a fat rolled lip
-  milk:    {name:'牛乳瓶', tint:'milkglass', fill:0.9, tin:0.0023, tout:0.0022, floor:0.0074, ring:0.0021, deep:[0.029,0.108],
+  milk:    {tint:'milkglass', fill:0.9, tin:0.0023, tout:0.0022, floor:0.0074, ring:0.0021, deep:[0.029,0.108],
             mid:[[0,0.004],[0.028,0.004],[0.0325,0.012],[0.0325,0.112],[0.0305,0.130],[0.0225,0.149],[0.0185,0.160],[0.0185,0.174],[0.0192,0.180]]},
   // a cold-sake tokkuri of glass: low round belly, slim neck, slightly flared lip
-  tokkuri: {name:'冷酒の徳利', tint:'reishu', fill:0.85, tin:0.0018, tout:0.0013, floor:0.0064, ring:0.0008, deep:[0.027,0.090],
+  tokkuri: {tint:'reishu', fill:0.85, tin:0.0018, tout:0.0013, floor:0.0064, ring:0.0008, deep:[0.027,0.090],
             mid:[[0,0.004],[0.029,0.004],[0.0365,0.015],[0.0390,0.052],[0.0345,0.094],[0.0222,0.130],[0.0137,0.155],[0.0132,0.189],[0.0162,0.205]]},
 };
 const GLASS_DEFS = {
-  tumbler: {name:'タンブラー', tin:0.0019, tout:0.0010, floor:0.0078, under:0.0007, frac:0.80,
+  tumbler: {tin:0.0019, tout:0.0010, floor:0.0078, under:0.0007, frac:0.80,
             mid:[[0,0.006],[0.030,0.006],[0.0335,0.011],[0.040,0.096]]},
   // a footed beer glass: swelling towards the top, drawn in a little at the rim
-  pilsner: {name:'ビールグラス', tin:0.0017, tout:0.0007, floor:0.0298, frac:0.80,
+  pilsner: {tin:0.0017, tout:0.0007, floor:0.0298, frac:0.80,
             mid:[[0,0.028],[0.015,0.028],[0.023,0.034],[0.029,0.048],[0.0345,0.068],[0.0390,0.092],[0.0400,0.110],[0.0372,0.132]],
             stem:[[0,0.0016],[0.029,0.0012],[0.0295,0.0030],[0.012,0.0060],[0.0070,0.0110],[0.0065,0.0140],[0.0085,0.0180],[0.0130,0.0230]],
             shadow:[[0,0.001],[0.029,0.0015],[0.007,0.009],[0.007,0.016],[0.016,0.028],[0.031,0.052],[0.040,0.100],[0.0375,0.132]]},
-  wine:    {name:'ワイングラス', tin:0.0014, tout:0.0004, floor:0.0518, frac:0.50,
+  wine:    {tin:0.0014, tout:0.0004, floor:0.0518, frac:0.50,
             mid:[[0,0.050],[0.012,0.050],[0.028,0.056],[0.0375,0.067],[0.0405,0.081],[0.0390,0.095],[0.0355,0.108],[0.0322,0.122]],
             stem:[[0,0.0016],[0.031,0.0012],[0.0312,0.0024],[0.012,0.0046],[0.0044,0.0100],[0.0034,0.0280],[0.0038,0.0420],[0.0090,0.0470]],
             shadow:[[0,0.001],[0.031,0.0015],[0.004,0.008],[0.004,0.042],[0.012,0.048],[0.038,0.068],[0.040,0.085],[0.0325,0.122]]},
   // the sake glass standing in the masu: straight body, lip curving outwards
-  masu:    {name:'枡＋冷酒グラス', tin:0.0017, tout:0.0008, floor:0.0110, under:0.0062, frac:0.80,
+  masu:    {tin:0.0017, tout:0.0008, floor:0.0110, under:0.0062, frac:0.80,
             mid:[[0,0.0092],[0.0200,0.0092],[0.0230,0.0140],[0.0232,0.045],[0.0243,0.064],[0.0268,0.079],[0.0312,0.092]]},
 };
 

@@ -2,6 +2,10 @@ English | [日本語](README.ja.md)
 
 # Pour - A Fluid Simulator and Renderer That Runs in the Browser
 
+![Beer being poured into a glass, with foam rising above the liquid, and the control panel](docs/screenshot-en.png)
+
+**[Live demo](https://ryusas.github.io/pour-fluid-sim/)**
+
 A demo where you tilt a bottle in your hand and pour liquid into a glass. Viscosity and foaming differ between water, beer, honey, mercury, and other liquids; the motion is computed with WebGPU compute shaders and rendered with a mix of ray tracing. It uses no external libraries, and the build output is a single HTML file.
 
 This program was created with Claude's Free plan, using Sonnet 5.6 at medium effort.
@@ -33,11 +37,13 @@ Open `dist/index.html` in a browser. If WebGPU does not work over `file://`, ser
 
 The panel on the right lets you change the liquid, bottle, glass, material properties, foam, appearance, environment, lighting, and more.
 
+The button at the bottom left switches the display language between English and Japanese. The choice is saved in the browser.
+
 ## File Layout
 
 ```
 src/page.html     Screen and UI skeleton
-src/main.js       GPU initialization, time stepping, CPU foam processing, auto pour, input, UI
+src/main.js       GPU initialization, time stepping, CPU foam processing, auto pour, input, UI (English and Japanese text)
 src/sim.wgsl      Compute shaders for the fluid and secondary particles
 src/render.wgsl   Rendering (fluid surface, vessels, background, foam, caustics, post effects)
 src/vessels.js    Shape definitions for the bottle and glass

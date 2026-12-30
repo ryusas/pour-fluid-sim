@@ -27,14 +27,14 @@ output{font-variant-numeric:tabular-nums;font-size:11px;text-align:right;color:#
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="info" class="box">
-<b>ボトルをドラッグ</b>：持って移動（Shiftで前後）<br>
-<b>ボトル上でホイール／右ドラッグ</b>：傾ける<br>
-<b>Space長押し</b>：注ぐ（離すと戻る）　<b>W/S</b> 傾き　<b>A/D</b> 向き<br>
-<b>背景ドラッグ</b>：視点回転　<b>右ドラッグ</b>：平行移動　<b>ホイール</b>：ズーム<br>
-<span style="color:#bdb5ac">粒子 <span id="count">–</span>・<span id="fps">–</span> fps・実時間比 ×<span id="ratio">–</span></span>
+<span data-i18n-html="info1"></span><br>
+<span data-i18n-html="info2"></span><br>
+<span data-i18n-html="info3"></span><br>
+<span data-i18n-html="info4"></span><br>
+<span style="color:#bdb5ac" data-i18n-html="stats"></span>
 </div>
-<div id="panel" class="box"><button id="toggle">⚙ パラメータ</button><div id="params"></div></div>
-<div id="bar" class="box"><button id="auto">▶ 自動で注ぐ</button><button id="overflow">溢れるまで注ぐ</button><button id="pour">長押しで注ぐ</button><button id="pause">一時停止</button><button id="reset">最初から (R)</button></div>
-<div id="error" hidden><div><h1>表示できません</h1><p></p><p>Chrome / Edge の最新版（またはWebGPUを有効にしたSafari・Firefox）で開いてください。</p></div></div>
+<div id="panel" class="box"><button id="toggle" data-i18n="toggle">⚙ パラメータ</button><div id="params"></div></div>
+<div id="bar" class="box"><button id="auto" data-i18n="autoPour">▶ 自動で注ぐ</button><button id="overflow" data-i18n="overflow">溢れるまで注ぐ</button><button id="pour" data-i18n="hold">長押しで注ぐ</button><button id="pause" data-i18n="pause">一時停止</button><button id="reset" data-i18n="reset">最初から (R)</button><button id="lang">English</button></div>
+<div id="error" hidden><div><h1 data-i18n="errTitle">表示できません</h1><p></p><p data-i18n="errHint">Chrome / Edge の最新版（またはWebGPUを有効にしたSafari・Firefox）で開いてください。</p></div></div>
 <script>/*JS*/</script>
 </body></html>
