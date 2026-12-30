@@ -1081,8 +1081,10 @@ function setupInput() {
   hold.addEventListener('pointerdown', e => { hold.setPointerCapture(e.pointerId); auto=null; pouringKey = true; });
   const stop = () => { if (pouringKey) { pouringKey = false; goal.tilt = 0; } };
   hold.addEventListener('pointerup', stop); hold.addEventListener('pointercancel', stop);
-  $('#auto').onclick = () => { needsReset = true; setTimeout(()=>{ auto = masuMode() ? {t:0, brim:true} : {t:0}; }, 80); };
-  $('#overflow').onclick = () => { P.fill = Math.max(P.fill, P.bottle === 'decanter' ? 0.62 : 0.95); needsReset = true; setTimeout(()=>{ auto = {t:0, over:true}; }, 80); };
+  // reset at once rather than on the next frame: that reset would cancel the pour begun here
+  const startPour = o => { reset(); auto = {t:0, ...o}; };
+  $('#auto').onclick = () => startPour(masuMode() ? {brim:true} : {});
+  $('#overflow').onclick = () => { P.fill = Math.max(P.fill, P.bottle === 'decanter' ? 0.62 : 0.95); startPour({over:true}); };
   $('#reset').onclick = () => needsReset = true;
   $('#pause').onclick = () => { paused = !paused; $('#pause').textContent = paused ? '再開' : '一時停止'; };
   $('#toggle').onclick = () => $('#panel').classList.toggle('closed');
