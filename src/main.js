@@ -11,7 +11,8 @@ const STRINGS = {
     info3: '<b>Space長押し</b>：注ぐ（離すと戻る）　<b>W/S</b> 傾き　<b>A/D</b> 向き', info4: '<b>背景ドラッグ</b>：視点回転　<b>右ドラッグ</b>：平行移動　<b>ホイール</b>：ズーム',
     stats: '粒子 <span id="count">–</span>・<span id="fps">–</span> fps・実時間比 ×<span id="ratio">–</span>', still: '（静止）',
     errTitle: '表示できません', errHint: 'Chrome / Edge の最新版（またはWebGPUを有効にしたSafari・Firefox）で開いてください。',
-    errNoGpu: 'このブラウザはWebGPUに対応していません。', errNoAdapter: 'WebGPUアダプタを取得できませんでした（GPUが無効化されている可能性があります）。',
+    errNoGpu: 'このブラウザはWebGPUに対応していません。', errNoAdapter: 'WebGPUアダプタを取得できませんでした。',
+    errHintNoAdapter: 'この端末のブラウザではWebGPUが制限されている可能性があります。別のブラウザか、PCで開いてください。',
     errLost: 'GPUデバイスが失われました: ', errLostTail: '（品質を下げて再読み込みしてください）',
     autoWith: '自動（%）', 'q.lite': '軽量', 'q.low': '標準', 'q.mid': '高精細', 'q.high': '最高精細',
     'qo.lite': '軽量（内蔵GPU・スマホ向け）', 'qo.low': '標準', 'qo.mid': '高精細（ゲーミングGPU向け）', 'qo.high': '最高精細（高性能GPU向け）',
@@ -40,7 +41,8 @@ const STRINGS = {
     info3: '<b>Hold Space</b>: pour (release to return)　<b>W/S</b> tilt　<b>A/D</b> turn', info4: '<b>Drag the background</b>: orbit　<b>Right-drag</b>: pan　<b>Wheel</b>: zoom',
     stats: 'Particles <span id="count">–</span> · <span id="fps">–</span> fps · real-time ×<span id="ratio">–</span>', still: ' (still)',
     errTitle: 'Cannot display this page', errHint: 'Please open it in the latest Chrome or Edge (or Safari / Firefox with WebGPU enabled).',
-    errNoGpu: 'This browser does not support WebGPU.', errNoAdapter: 'Could not get a WebGPU adapter (the GPU may be disabled).',
+    errNoGpu: 'This browser does not support WebGPU.', errNoAdapter: 'Could not get a WebGPU adapter.',
+    errHintNoAdapter: 'WebGPU may be restricted in this browser on your device. Please try another browser or open this page on a PC.',
     errLost: 'The GPU device was lost: ', errLostTail: ' (lower the resolution and reload)',
     autoWith: 'Auto (%)', 'q.lite': 'Light', 'q.low': 'Standard', 'q.mid': 'High', 'q.high': 'Highest',
     'qo.lite': 'Light (integrated GPU, phones)', 'qo.low': 'Standard', 'qo.mid': 'High (gaming GPU)', 'qo.high': 'Highest (high-end GPU)',
@@ -487,7 +489,7 @@ function autoSelect(adapter) {
 async function init() {
   if (!navigator.gpu) throw new Error(tr('errNoGpu'));
   const adapter = await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
-  if (!adapter) throw new Error(tr('errNoAdapter'));
+  if (!adapter) throw Object.assign(new Error(tr('errNoAdapter')), {hint:'errHintNoAdapter'});
   autoSelect(adapter);
   device = await adapter.requestDevice();
   device.lost.then(i => fail(tr('errLost')+i.message+tr('errLostTail')));
@@ -1269,7 +1271,11 @@ function buildPanel() {
   range('gravity', 'gravity', 1, 20, 0.1, {fmt:v=>v.toFixed(1)});
 }
 
-function fail(msg) { const e = $('#error'); e.hidden = false; e.querySelector('p').textContent = msg; }
+function fail(msg, hint = 'errHint') {
+  const e = $('#error'), h = e.querySelector('p:last-child');
+  e.hidden = false; e.querySelector('p').textContent = msg;
+  h.dataset.i18n = hint; h.textContent = tr(hint);
+}
 
 (async () => {
   try {
@@ -1278,7 +1284,7 @@ function fail(msg) { const e = $('#error'); e.hidden = false; e.querySelector('p
     await loadLabelFonts(); await init(); setupInput();
     if (window.__TEST) { window.T = testApi(); window.__ready = true; return; }
     requestAnimationFrame(frame);
-  } catch (e) { console.error(e); fail(e.message); window.__err = e.message; }
+  } catch (e) { console.error(e); fail(e.message, e.hint); window.__err = e.message; }
 })();
 
 // headless verification hooks
